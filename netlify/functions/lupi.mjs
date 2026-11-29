@@ -6,7 +6,7 @@ const json = (statusCode, body) => ({
 
 export const handler = async (req) => {
   if (req.httpMethod !== "POST") return json(405, { error: "Método não permitido." });
-  const apiKey = process.env.CHAVE_API_OPENAI;
+  const apiKey = process.env.CHAVE_API_OPENAI || process.env.OPENAI_API_KEY;
   const supabaseUrl = process.env.SUPABASE_URL || "https://sniboswogctipuxnznfg.supabase.co";
   // A chave publishable do Supabase já é pública e está no index.html.
   // Usamos o mesmo valor como fallback para evitar depender do cabeçalho apikey
