@@ -1,0 +1,27 @@
+CLOUD LOOP — ATUALIZAÇÃO VISUAL 3
+
+Esta versão inclui:
+- Análise financeira com gráficos de distribuição das despesas, renda do mês e gastos por categoria.
+- Atalhos Gasto, Despesas e Metas reposicionados acima de “Seu ritmo financeiro” na tela inicial.
+- Novo seletor visual de aparência com prévias dos temas Claro, Escuro e Automático.
+- Refinamento da paleta e dos cartões no modo claro.
+- Mantém a atualização anterior de Finanças, movimentações, preferências e recuperação de senha.
+
+PUBLICAÇÃO
+1. Faça backup dos arquivos atuais do site.
+2. Publique index.html e recuperar-senha.html juntos na raiz do site Netlify.
+3. Não altere configurações do Supabase nem do login Google.
+4. Após publicar, teste a tela inicial, Finanças, Análise financeira, Preferências e recuperação de senha.
+
+Os gráficos usam os dados já cadastrados no Cloud Loop. Nenhum dado é apagado por esta atualização.
+
+
+ATUALIZAÇÃO LUPI IA — V2
+- Ajusta a função para não depender do cabeçalho apikey do navegador.
+- Se CHAVE_API_OPENAI não estiver disponível no ambiente de execução,
+  a função agora informa especificamente esse problema.
+- A chave OpenAI continua sendo lida exclusivamente no servidor.
+- Não inserir chaves secretas no index.html.
+PUBLICAÇÃO
+- Publique novamente a pasta/arquivos completos, incluindo netlify/functions/lupi.mjs
+  e netlify.toml, preservando index.html e recuperar-senha.html.

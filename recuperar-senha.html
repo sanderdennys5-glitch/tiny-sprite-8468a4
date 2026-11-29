@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#073C42"><title>Cloud Loop — Recuperar senha</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;padding:24px;background:radial-gradient(85% 34% at 0 0,rgba(24,190,160,.45),transparent 70%),linear-gradient(180deg,#075E57,#0A3E4A 60%,#082D37);font:15px/1.5 Manrope,system-ui,sans-serif;color:#F5F8F7;display:grid;place-items:center}.wrap{width:min(100%,430px)}.brand{font-size:21px;font-weight:800;letter-spacing:-.5px;margin:0 0 24px;color:#fff}.brand span{color:#4EE3C0}.panel{background:rgba(255,255,255,.97);color:#123B46;border:1px solid rgba(78,227,192,.25);border-radius:24px;padding:26px 22px;box-shadow:0 20px 55px rgba(0,20,24,.28)}.mark{width:48px;height:48px;border-radius:15px;background:#E3F1EE;color:#075E57;display:grid;place-items:center;font-size:24px;margin-bottom:16px}.eyebrow{font-size:11px;font-weight:800;letter-spacing:1.5px;color:#0B8B78;text-transform:uppercase}.panel h1{font-size:25px;line-height:1.2;letter-spacing:-.7px;margin:7px 0 8px}.sub{color:#5F7C84;margin:0 0 20px;font-size:14px}label{display:block;font-size:13px;font-weight:700;margin:14px 0 6px}input{width:100%;border:1.5px solid #D3E0DD;border-radius:12px;padding:14px;font:inherit;color:#123B46;background:#fff;outline:none}input:focus{border-color:#12A88A;box-shadow:0 0 0 3px rgba(18,168,138,.13)}button{width:100%;border:0;border-radius:12px;padding:15px;margin-top:20px;background:#075E57;color:white;font:700 15px Manrope, sans-serif;cursor:pointer}button:disabled{opacity:.6;cursor:wait}.msg{display:none;margin-top:15px;padding:12px;border-radius:11px;font-size:13px;font-weight:600}.msg.show{display:block}.err{background:#FBE6E6;color:#A42B36}.ok{background:#DDF3EC;color:#086C59}.wait{text-align:center;padding:12px 0;color:#5F7C84;font-size:14px}.foot{text-align:center;color:#C8E2DC;font-size:12px;margin:18px 0 0}.foot a{color:#fff;font-weight:700;text-decoration:none}.hint{font-size:12px;color:#718A8F;margin-top:12px}
+</style></head><body><main class="wrap"><div class="brand">Cloud <span>Loop</span></div><section class="panel" id="panel"><div class="mark">↻</div><div class="eyebrow">Segurança da conta</div><h1 id="heading">Validando seu link…</h1><p class="sub" id="sub">Estamos verificando o acesso seguro para você criar uma nova senha.</p><div id="loading" class="wait">Aguarde um instante…</div><form id="form" hidden><label for="password">Nova senha</label><input id="password" type="password" autocomplete="new-password" minlength="8" placeholder="Mínimo de 8 caracteres" required><label for="confirm">Confirmar nova senha</label><input id="confirm" type="password" autocomplete="new-password" minlength="8" placeholder="Digite a senha novamente" required><p class="hint">Use pelo menos 8 caracteres.</p><button id="save" type="submit">Salvar nova senha</button></form><div id="message" class="msg" role="status"></div></section><p class="foot"><a href="/">Voltar ao Cloud Loop</a></p></main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script>
+const SUPABASE_URL='https://sniboswogctipuxnznfg.supabase.co';
+const SUPABASE_KEY='sb_publishable_UFcw6StV716E8VnufmoQFQ_eK4k2u9o';
+const $=id=>document.getElementById(id);let ready=false;
+function message(text,type='err'){const m=$('message');m.textContent=text;m.className='msg show '+(type==='ok'?'ok':'err')}
+function showForm(){if(ready)return;ready=true;$('loading').hidden=true;$('heading').textContent='Crie sua nova senha';$('sub').textContent='Escolha uma senha nova para proteger sua conta Cloud Loop.';$('form').hidden=false;}
+function fail(text){$('loading').hidden=true;$('heading').textContent='Não foi possível validar o link';$('sub').textContent='O link pode ter expirado ou já ter sido utilizado.';message(text+' Solicite um novo link na tela “Esqueci minha senha”.');}
+(async()=>{
+ if(!window.supabase){fail('Não foi possível carregar o serviço de autenticação. Verifique sua conexão.');return;}
+ const client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false,flowType:'pkce'}});
+ const q=new URLSearchParams(location.search),h=new URLSearchParams(location.hash.replace(/^#/,''));
+ const tokenHash=q.get('token_hash'),type=q.get('type'),code=q.get('code');
+ let tokenHandled=false;
+ client.auth.onAuthStateChange((event,session)=>{
+   if(event==='PASSWORD_RECOVERY'&&session){showForm();}
+ });
+ // Formato token_hash: valida diretamente o OTP de recuperação.
+ if(tokenHash&&type==='recovery'){
+   const v=await client.auth.verifyOtp({token_hash:tokenHash,type:'recovery'});
+   if(v.error){fail('O Supabase recusou o código de recuperação: '+(v.error.message||'link inválido ou expirado')+'.');return;}tokenHandled=true;showForm();
+ }
+ // Formato PKCE: a troca do code cria a sessão, mas pode emitir SIGNED_IN,
+ // não PASSWORD_RECOVERY. Como esta rota é exclusiva de recuperação, validamos
+ // o code explicitamente e liberamos o formulário após a troca bem-sucedida.
+ if(!tokenHandled&&code){
+   const ex=await client.auth.exchangeCodeForSession(code);
+   if(ex.error){fail('Não foi possível validar o código de recuperação: '+(ex.error.message||'código inválido ou expirado')+'. Solicite um novo e-mail e abra o link mais recente no mesmo navegador.');return;}
+   tokenHandled=true;showForm();
+ }
+ // Formato de tokens no fragmento: #access_token=...&refresh_token=...&type=recovery
+ if(!tokenHandled&&h.get('type')==='recovery'&&h.get('access_token')&&h.get('refresh_token')){
+   const v=await client.auth.setSession({access_token:h.get('access_token'),refresh_token:h.get('refresh_token')});
+   if(v.error){fail('Não foi possível validar a sessão de recuperação: '+(v.error.message||'sessão inválida')+'.');return;}
+   tokenHandled=true;showForm();
+ }
+ if(!tokenHandled){
+   const current=await client.auth.getSession();
+   let flag=false;try{flag=sessionStorage.getItem('cl_recovery_page_ok')==='1'}catch(e){}
+   if(flag&&current.data&&current.data.session)showForm();
+   else fail('A URL aberta não contém um código de recuperação. Abra o link mais recente enviado pelo Supabase, sem copiar apenas o endereço da página.');
+ }
+ $('form').addEventListener('submit',async e=>{
+   e.preventDefault();if(!ready)return;const p=$('password').value,c=$('confirm').value;
+   if(p.length<8){message('A senha precisa ter pelo menos 8 caracteres.');return;}
+   if(p!==c){message('As senhas não coincidem.');return;}
+   $('save').disabled=true;$('save').textContent='Salvando…';
+   const u=await client.auth.updateUser({password:p});
+   if(u.error){message(u.error.message||'Não foi possível atualizar a senha.');$('save').disabled=false;$('save').textContent='Salvar nova senha';return;}
+   try{await client.auth.signOut()}catch(e){}
+   $('form').hidden=true;$('heading').textContent='Senha alterada!';$('sub').textContent='Sua senha foi atualizada com sucesso. Agora você pode entrar no Cloud Loop com a nova senha.';$('message').className='msg show ok';$('message').textContent='Tudo certo! Sua nova senha já está ativa.';
+   const b=document.createElement('button');b.textContent='Ir para o login';b.onclick=()=>location.href='/';$('panel')?.appendChild(b);
+ });
+})().catch(e=>fail('Ocorreu um erro ao validar sua recuperação.'));
+</script></body></html>
